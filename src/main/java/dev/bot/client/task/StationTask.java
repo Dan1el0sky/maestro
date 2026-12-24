@@ -1,7 +1,6 @@
 package dev.bot.client.task;
 
 import baritone.api.pathing.goals.GoalGetToBlock;
-import dev.bot.client.GameWorld;
 import dev.bot.client.Items;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,7 +13,6 @@ import net.minecraft.world.phys.Vec3;
  */
 public abstract class StationTask extends Task {
     private static final double REACH = 4;
-    private static final double USE_OWN_BEYOND = 6;
     /** Further than this, making a new one is less work than walking back. */
     public static final double WORTH_WALKING_BACK = 64;
 
@@ -76,18 +74,6 @@ public abstract class StationTask extends Task {
                 : station.menu.isInstance(player.containerMenu);
     }
 
-    protected boolean isOwn() {
-        return pos != null && pos.equals(keeper.placed(station));
-    }
-
-    /** Closes the screen and picks a different block next time. */
-    protected void avoidThisOne() {
-        keeper.leaveAlone(pos);
-        Actions.player().closeContainer();
-        pos = null;
-        open = false;
-    }
-
     protected void closeScreen() {
         var player = Actions.player();
         if (player.containerMenu != player.inventoryMenu) {
@@ -128,7 +114,7 @@ public abstract class StationTask extends Task {
             placing = null;
         }
         if (pos == null || !Actions.client().level.getBlockState(pos).is(station.block)) {
-            pos = choose();
+            pos = own();
             if (pos == null) {
                 return place();
             }
@@ -158,19 +144,10 @@ public abstract class StationTask extends Task {
         return Status.RUNNING;
     }
 
-    /** The block to use, or null if the bot should put down the one it carries. */
-    private BlockPos choose() {
+    /** The one it put down earlier, or null if it should put down the one it carries. */
+    private BlockPos own() {
         BlockPos own = keeper.placed(station);
-        if (own != null && own.closerThan(Actions.player().blockPosition(), WORTH_WALKING_BACK)) {
-            return own;
-        }
-        BlockPos other = GameWorld.scan(java.util.List.of(), keeper.leftAlone()).nearest(station);
-        boolean carrying = Items.count(Actions.player(), station.item) > 0;
-        if (other != null && carrying
-                && Math.sqrt(other.distSqr(Actions.player().blockPosition())) > USE_OWN_BEYOND) {
-            return null;
-        }
-        return other;
+        return own != null && own.closerThan(Actions.player().blockPosition(), WORTH_WALKING_BACK) ? own : null;
     }
 
     private Status place() {

@@ -210,4 +210,10 @@ class PlannerTest {
         assertEquals(5, Completion.complete("@get dia", items).start());
         assertTrue(Completion.complete("@get diamond ", items).options().isEmpty());
     }
+
+    @Test
+    void dropdownLeavesOutWhatSurvivalCannotGive() {
+        var items = List.of("ender_chest", "ender_pearl", "enderman_spawn_egg", "bedrock", "infested_stone");
+        assertEquals(List.of("ender_chest", "ender_pearl"), Completion.complete("@get ", items).options());
+    }
 }

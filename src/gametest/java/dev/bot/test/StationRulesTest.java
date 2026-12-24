@@ -249,6 +249,24 @@ final class StationRulesTest {
         clear("crafting_table");
         clear("cobblestone");
         someoneElsesIsLeftAlone();
+        neverUsesAnothers();
+    }
+
+    private void neverUsesAnothers() {
+        // nor is one walked to or used, as with the table in an igloo: it makes its own where it is
+        command("clear @p");
+        context.waitTicks(20);
+        BlockPos igloo = feet().offset(20, 0, 0);
+        setBlock(igloo, "crafting_table");
+        give("oak_planks 7");
+        give("stick 2");
+        BlockPos before = feet();
+        order("@get wooden_hoe");
+        check(feet().closerThan(before, 6), "it walked off to a table that is not its own");
+        check(isAt(igloo, Blocks.CRAFTING_TABLE), "a table it did not place must never be taken");
+        carried("crafting_table", 1);
+        setBlock(igloo, "air");
+        passed("someone else's table is not used either");
     }
 
     private void someoneElsesIsLeftAlone() {

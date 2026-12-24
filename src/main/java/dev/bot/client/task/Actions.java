@@ -3,10 +3,13 @@ package dev.bot.client.task;
 import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
 import dev.bot.core.Hotbar;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Predicate;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -99,6 +102,45 @@ public final class Actions {
         for (int slot : Hotbar.spares(carried())) {
             click(36 + slot, 0, ClickType.QUICK_MOVE);
         }
+    }
+
+    /** Drops this many of each item behind the player, so that walking on does not pick them up. */
+    public static void throwAway(Map<String, Integer> amounts) {
+        if (amounts.isEmpty() || player().containerMenu != player().inventoryMenu) {
+            return;
+        }
+        Map<String, Integer> left = new HashMap<>(amounts);
+        // only the server is told to turn round, so your view stays where it is
+        face(player().getYRot() + 180, 0);
+        // the back of the inventory first, leaving the hotbar as it is for as long as possible
+        for (int slot = 35; slot >= 0; slot--) {
+            ItemStack stack = player().getInventory().getItem(slot);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            String name = dev.bot.client.Items.name(stack);
+            int count = stack.getCount();
+            int wanted = Math.min(left.getOrDefault(name, 0), count);
+            if (wanted == 0) {
+                continue;
+            }
+            left.merge(name, -wanted, Integer::sum);
+            // the screen numbers the hotbar after the rest of the inventory
+            int shown = slot < 9 ? 36 + slot : slot;
+            if (wanted == count) {
+                click(shown, 1, ClickType.THROW);
+            } else {
+                for (int i = 0; i < wanted; i++) {
+                    click(shown, 0, ClickType.THROW);
+                }
+            }
+        }
+        face(player().getYRot(), player().getXRot());
+    }
+
+    private static void face(float yaw, float pitch) {
+        player().connection.send(new ServerboundMovePlayerPacket.Rot(
+                yaw, pitch, player().onGround(), player().horizontalCollision));
     }
 
     /** Item names by inventory slot, hotbar first, "" for empty. */

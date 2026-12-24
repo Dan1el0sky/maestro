@@ -14,6 +14,7 @@ import dev.bot.client.task.Station;
 import dev.bot.client.task.StationKeeper;
 import dev.bot.client.task.StationTask;
 import dev.bot.client.task.Task;
+import dev.bot.core.Throwing;
 import dev.bot.core.Woods;
 import dev.bot.core.CameraFollow;
 import dev.bot.core.GatherSource;
@@ -21,6 +22,8 @@ import dev.bot.core.Gathering;
 import dev.bot.core.PlanException;
 import dev.bot.core.Planner;
 import dev.bot.core.Step;
+import java.util.Set;
+import java.util.Map;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -78,6 +81,10 @@ public final class Engine {
     /** How often it looks around again while walking about for something. */
     private static final int LOOK_AGAIN = 20 * 5;
     private int sinceLooked;
+    /** What was carried when the order was given, which is never thrown away. */
+    private Map<String, Integer> yours = Map.of();
+    /** What the plan is going to use. */
+    private Set<String> needed = Set.of();
 
     /** Told whenever a block is being broken or placed. */
     public void worked() {
@@ -114,7 +121,16 @@ public final class Engine {
             return;
         }
         order = name(wanted, amount);
+        yours = Items.inventory(Minecraft.getInstance().player);
+        needed = Set.of(wanted);
         Chat.say("Started: " + order);
+    }
+
+    /** Gets rid of what is not wanted of the things picked up, as @throwlist says. */
+    private void throwAway() {
+        var player = Minecraft.getInstance().player;
+        Actions.throwAway(Throwing.excess(BotClient.SETTINGS.get("throw"), BotClient.SETTINGS.throwList(),
+                Items.inventory(player), yours, needed, Items::precious, Items::isBlock));
     }
 
     private static String name(String wanted, int amount) {
@@ -220,6 +236,8 @@ public final class Engine {
         queued.add(new GotoTask(target));
         task = queued.poll();
         order = "goto " + target.getX() + " " + target.getY() + " " + target.getZ();
+        yours = Items.inventory(Minecraft.getInstance().player);
+        needed = Set.of();
         Chat.say("Started: " + order);
     }
 
@@ -286,6 +304,8 @@ public final class Engine {
                     return;
                 }
             }
+            // the moment something unwanted is picked up, it goes
+            throwAway();
             switch (task.tick()) {
                 case RUNNING -> {
                 }
@@ -431,6 +451,7 @@ public final class Engine {
         if (checkWood(steps)) {
             return false;
         }
+        needed = Throwing.needed(steps, item);
         // take back our own table or furnace before leaving it, as @settings grab says
         for (Station station : Station.values()) {
             BlockPos pos = stations.placed(station);
@@ -492,6 +513,8 @@ public final class Engine {
     }
 
     private void finish() {
+        needed = item == null ? Set.of() : Set.of(item);
+        throwAway();
         Actions.arrangeHotbar();
         Chat.say("Done: " + order);
         order = null;

@@ -1,5 +1,8 @@
 package dev.bot.test;
 
+import dev.bot.core.Throwing;
+import dev.bot.core.Unobtainable;
+import dev.bot.client.Items;
 import dev.bot.client.GameWorld;
 import dev.bot.core.Gathering;
 import java.util.ArrayList;
@@ -30,6 +33,15 @@ final class SearchTest {
             game.getServer().runCommand("difficulty peaceful");
             game.getServer().runCommand("gamemode survival @p");
             context.waitTicks(100);
+            context.runOnClient(client -> {
+                var named = new ArrayList<>(Unobtainable.NAMES);
+                named.addAll(Throwing.JUNK);
+                for (String name : named) {
+                    if (!Items.exists(name)) {
+                        throw new AssertionError("there is no item called " + name);
+                    }
+                }
+            });
             context.runOnClient(client -> compare(client, "on the surface"));
             // deep underground, where the ores are
             game.getServer().runCommand("execute at @p run fill ~-1 -50 ~-1 ~1 -49 ~1 air");
@@ -49,7 +61,7 @@ final class SearchTest {
         // the best of several goes, so that the first run's warming up does not count
         for (int go = 0; go < 5; go++) {
             long start = System.nanoTime();
-            quick = GameWorld.scan(names, Set.of());
+            quick = GameWorld.scan(names);
             quickTime = Math.min(quickTime, System.nanoTime() - start);
             start = System.nanoTime();
             slow = readEverything(client, names);

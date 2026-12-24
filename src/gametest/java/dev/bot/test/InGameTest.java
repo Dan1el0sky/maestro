@@ -45,6 +45,12 @@ public class InGameTest implements FabricClientGameTest {
             StationRulesTest.run(context);
             SearchTest.run(context);
             ToolTest.run(context);
+            ThrowTest.run(context);
+            return;
+        }
+        // -Ponly=throw runs just @throwlist
+        if ("throw".equals(System.getProperty("bot.test"))) {
+            ThrowTest.run(context);
             return;
         }
         // -Ponly=offer runs just the question about another wood
@@ -73,6 +79,7 @@ public class InGameTest implements FabricClientGameTest {
             StationRulesTest.run(context);
             SearchTest.run(context);
             ToolTest.run(context);
+            ThrowTest.run(context);
             OfferTest.run(context);
         }
         flatWorld(context);

@@ -3,6 +3,7 @@ package dev.bot.mixin;
 import com.mojang.brigadier.context.StringRange;
 import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.suggestion.Suggestions;
+import dev.bot.client.BotClient;
 import dev.bot.client.Items;
 import dev.bot.core.Command;
 import dev.bot.core.Completion;
@@ -50,7 +51,7 @@ public abstract class CommandSuggestionsMixin {
         if (typed.isEmpty()) {
             return;
         }
-        Completion.Result result = Completion.complete(typed, Items.allNames());
+        Completion.Result result = Completion.complete(typed, Items.allNames(), BotClient.SETTINGS.throwList());
         // built by hand because the usual builder sorts by alphabet, and best matches should come first
         StringRange range = StringRange.between(result.start(), typed.length());
         pendingSuggestions = CompletableFuture.completedFuture(new Suggestions(range,

@@ -34,12 +34,27 @@ Type them in chat. Tab completes them.
 | `@stop` | Stop the current order |
 | `@status` | What it is doing |
 | `@settings` | See or change options |
+| `@throwlist` | Choose what gets thrown away |
 | `@help` | List the commands |
 
 | Setting | Values (the first is the default) |
 |---|---|
 | `camera` | `follow`: looks where it walks and at what it mines. `blocks`: only at what it mines. `free`: never turns your view, so it also never drops into water with a bucket |
 | `grab` | `always`: takes its own crafting table and furnace along. `far`: only when going far |
+
+It only uses crafting tables and furnaces it made itself, not ones it finds in villages or igloos.
+
+## Throwing things away
+While an order is running (`@goto` too), it throws away what you do not want as soon as it is picked up.
+It never throws what you already had when you gave the order, and nothing while idle.
+
+- `@throwlist set smart` (the default): spare dirt and stone, leaves, saplings, sticks, seeds, gravel, amethyst, flowers, lily
+  pads and other odds and ends go.
+  It keeps what the order needs and a stack of building blocks.
+- `@throwlist set all`: every block it does not need goes, except ores; items are kept.
+- `@throwlist set custom`: only what is on your list.
+- `@throwlist set off`: nothing.
+- `@throwlist add dirt oak_sapling`, `remove`, `clear`: your list. It is thrown in every mode but `off`.
 
 ## Building
 You need Java 21. Run `./gradlew build`; the mod is in `build/libs/`.

@@ -96,7 +96,7 @@ public class GatherTask extends Task {
     }
 
     private BlockPos nearest() {
-        return GameWorld.scan(source.blocks(), Set.of()).nearestOf(source.blocks());
+        return GameWorld.scan(source.blocks()).nearestOf(source.blocks());
     }
 
     /** Is it walking about because none of what it wants can be had from here? */

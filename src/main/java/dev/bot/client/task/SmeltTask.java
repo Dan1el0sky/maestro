@@ -47,10 +47,6 @@ public class SmeltTask extends StationTask {
             if (!menu.getSlot(slot).hasItem()) {
                 continue;
             }
-            if (!isOwn()) {
-                avoidThisOne(); // somebody is using it
-                return Status.RUNNING;
-            }
             Actions.click(slot, 0, ClickType.QUICK_MOVE);
             return sinceProgress() > 60 ? fail("There is no room to empty the furnace.") : Status.RUNNING;
         }

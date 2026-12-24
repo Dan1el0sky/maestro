@@ -124,7 +124,7 @@ class CameraAndSettingsTest {
 
     @Test
     void settingsComplete() {
-        assertEquals(List.of("camera", "grab"), Completion.complete("@settings ", List.of()).options());
+        assertEquals(List.of("camera", "grab", "throw"), Completion.complete("@settings ", List.of()).options());
         // listed alphabetically, as the game does
         assertEquals(List.of("blocks", "follow", "free"),
                 Completion.complete("@settings camera ", List.of()).options());

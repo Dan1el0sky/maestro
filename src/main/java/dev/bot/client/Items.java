@@ -3,6 +3,8 @@ package dev.bot.client;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -26,6 +28,18 @@ public final class Items {
     /** One of the named item. */
     public static ItemStack stack(String name) {
         return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(name)));
+    }
+
+    /** Tools, food, ores, shulker boxes and the like, which are never thrown away. */
+    public static boolean precious(String name) {
+        ItemStack stack = stack(name);
+        return stack.isDamageableItem() || stack.has(DataComponents.FOOD) || name.endsWith("_ore")
+                || name.equals("ancient_debris") || name.endsWith("shulker_box")
+                || name.equals("crafting_table") || name.endsWith("furnace") || name.equals("smoker");
+    }
+
+    public static boolean isBlock(String name) {
+        return stack(name).getItem() instanceof BlockItem;
     }
 
     public static boolean exists(String name) {

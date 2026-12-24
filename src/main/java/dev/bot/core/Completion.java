@@ -14,6 +14,11 @@ public final class Completion {
     }
 
     public static Result complete(String beforeCursor, Collection<String> items) {
+        return complete(beforeCursor, items, List.of());
+    }
+
+    /** @param thrown what is on the @throwlist, which is what can be removed from it */
+    public static Result complete(String beforeCursor, Collection<String> items, Collection<String> thrown) {
         int lastSpace = beforeCursor.lastIndexOf(' ');
         if (lastSpace < 0) {
             String typed = beforeCursor.substring(Command.PREFIX.length()).toLowerCase();
@@ -25,7 +30,21 @@ public final class Completion {
         String typed = beforeCursor.substring(lastSpace + 1).toLowerCase();
         boolean firstArgument = command.args().isEmpty();
         if (command.name().equals("get") && firstArgument) {
-            return new Result(lastSpace + 1, match(items, typed));
+            return new Result(lastSpace + 1,
+                    match(items.stream().filter(item -> !Unobtainable.is(item)).toList(), typed));
+        }
+        if (command.name().equals("throwlist")) {
+            List<String> options;
+            if (firstArgument) {
+                options = match(List.of("add", "clear", "remove", "set"), typed);
+            } else if (command.args().get(0).equals("set")) {
+                options = command.args().size() == 1 ? match(Settings.OPTIONS.get("throw"), typed) : List.of();
+            } else if (command.args().get(0).equals("add")) {
+                options = match(items.stream().filter(item -> !Unobtainable.is(item)).toList(), typed);
+            } else {
+                options = command.args().get(0).equals("remove") ? match(thrown, typed) : List.of();
+            }
+            return new Result(lastSpace + 1, options);
         }
         if (command.name().equals("settings") && firstArgument) {
             return new Result(lastSpace + 1, match(Settings.OPTIONS.keySet(), typed));

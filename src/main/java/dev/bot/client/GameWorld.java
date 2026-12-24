@@ -31,9 +31,9 @@ public final class GameWorld implements WorldView {
         return BuiltInRegistries.BLOCK.getValue(Identifier.parse(name));
     }
 
-    /** Also counts the bot's own tables and furnaces, which may be further off than the search reaches. */
+    /** Also notes where the bot's own tables and furnaces are, which may be further off than the search reaches. */
     public static GameWorld scan(Iterable<String> blockNames, StationKeeper keeper) {
-        GameWorld world = scan(blockNames, keeper.leftAlone());
+        GameWorld world = scan(blockNames);
         BlockPos me = Minecraft.getInstance().player.blockPosition();
         for (Station station : Station.values()) {
             BlockPos own = keeper.placed(station);
@@ -44,13 +44,9 @@ public final class GameWorld implements WorldView {
         return world;
     }
 
-    /** @param leftAlone tables and furnaces that should be treated as if they were not there */
-    public static GameWorld scan(Iterable<String> blockNames, Set<BlockPos> leftAlone) {
+    public static GameWorld scan(Iterable<String> blockNames) {
         Set<Block> wanted = new HashSet<>();
         blockNames.forEach(name -> wanted.add(block(name)));
-        for (Station station : Station.values()) {
-            wanted.add(station.block);
-        }
 
         GameWorld world = new GameWorld();
         var client = Minecraft.getInstance();
@@ -103,9 +99,7 @@ public final class GameWorld implements WorldView {
                             continue;
                         }
                         cursor.set(corner.getX() + x, corner.getY() + y, corner.getZ() + z);
-                        if (!leftAlone.contains(cursor)) {
-                            world.note(found, cursor, Math.sqrt(cursor.distSqr(me)));
-                        }
+                        world.note(found, cursor, Math.sqrt(cursor.distSqr(me)));
                     }
                 }
             }

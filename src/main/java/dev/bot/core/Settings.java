@@ -5,6 +5,9 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.TreeSet;
+import java.util.Set;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +24,8 @@ public final class Settings {
         options.put("camera", List.of("follow", "blocks", "free"));
         // whether to take back its own crafting table or furnace every time, or only when going far
         options.put("grab", List.of("always", "far"));
+        // what to throw away of the things it picks up; see @throwlist
+        options.put("throw", List.of("smart", "all", "custom", "off"));
         return options;
     }
 
@@ -50,10 +55,26 @@ public final class Settings {
             return false;
         }
         values.setProperty(name, value);
+        save();
+        return true;
+    }
+
+    /** The items named with @throwlist. */
+    public Set<String> throwList() {
+        Set<String> list = new TreeSet<>(Arrays.asList(values.getProperty("throwlist", "").split(",")));
+        list.remove("");
+        return list;
+    }
+
+    public void setThrowList(Set<String> list) throws IOException {
+        values.setProperty("throwlist", String.join(",", list));
+        save();
+    }
+
+    private void save() throws IOException {
         Files.createDirectories(file.toAbsolutePath().getParent());
         try (Writer out = Files.newBufferedWriter(file)) {
-            values.store(out, "Changed with @settings");
+            values.store(out, "Changed with @settings and @throwlist");
         }
-        return true;
     }
 }
