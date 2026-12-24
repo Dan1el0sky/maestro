@@ -1,6 +1,12 @@
 package dev.bot.core;
 
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,33 +20,41 @@ public final class Throwing {
     private Throwing() {
     }
 
-    /** Good for pillaring and bridging, the most useful first. A stack of them is held on to. */
-    private static final List<String> BUILDING = List.of("cobblestone", "cobbled_deepslate", "netherrack",
+    /**
+     * What smart mode does with each item is in items.json: "keep", "stack" (a plain building
+     * block), "throw" or "unobtainable". To change an item, edit its line there.
+     */
+    public static final Map<String, String> ACTIONS = load();
+
+    /** The building blocks worth holding on to first. One stack of them, all together, is kept. */
+    private static final List<String> BEST = List.of("cobblestone", "cobbled_deepslate", "netherrack",
             "stone", "dirt", "andesite", "diorite", "granite", "tuff", "deepslate", "blackstone", "basalt",
-            "end_stone", "sandstone", "red_sandstone", "terracotta", "calcite", "dripstone_block",
-            "smooth_basalt", "mud");
+            "end_stone");
+    private static final List<String> BUILDING = building();
     static final int KEEP_BUILDING = 64;
 
-    /** Odds and ends from caves, swamps and meadows that smart mode has no use for. */
-    public static final Set<String> JUNK = Set.of(
-            // geodes and dripstone caves
-            "amethyst_shard", "amethyst_block", "small_amethyst_bud", "medium_amethyst_bud",
-            "large_amethyst_bud", "amethyst_cluster", "pointed_dripstone",
-            // water, swamps and lush caves
-            "lily_pad", "seagrass", "kelp", "vine", "glow_lichen", "moss_block", "moss_carpet",
-            "pale_moss_block", "pale_moss_carpet", "hanging_roots", "rooted_dirt", "azalea",
-            "flowering_azalea", "big_dripleaf", "small_dripleaf", "mangrove_roots", "muddy_mangrove_roots",
-            // the Nether's undergrowth
-            "crimson_roots", "warped_roots", "nether_sprouts", "twisting_vines", "weeping_vines",
-            // turf and snow
-            "grass_block", "podzol", "mycelium", "snow", "snow_block",
-            // plants and flowers
-            "short_grass", "tall_grass", "fern", "large_fern", "dead_bush", "bush", "firefly_bush", "leaf_litter", "short_dry_grass",
-            "tall_dry_grass", "dandelion", "poppy", "blue_orchid", "allium", "azure_bluet", "red_tulip",
-            "orange_tulip", "white_tulip", "pink_tulip", "oxeye_daisy", "cornflower", "lily_of_the_valley",
-            "wildflowers", "pink_petals", "sunflower", "lilac", "rose_bush", "peony", "cactus_flower",
-            // and these
-            "snowball", "stick", "gravel", "coarse_dirt", "mangrove_propagule");
+    private static Map<String, String> load() {
+        try (var in = Throwing.class.getResourceAsStream("/dev/bot/items.json")) {
+            Map<String, String> actions = new LinkedHashMap<>();
+            var json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            json.getAsJsonObject().entrySet().forEach(entry ->
+                    actions.put(entry.getKey(), entry.getValue().getAsJsonObject().get("action").getAsString()));
+            return Collections.unmodifiableMap(actions);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static List<String> building() {
+        List<String> building = new ArrayList<>(BEST);
+        building.removeIf(item -> !"stack".equals(ACTIONS.get(item)));
+        ACTIONS.forEach((item, action) -> {
+            if (action.equals("stack") && !building.contains(item)) {
+                building.add(item);
+            }
+        });
+        return List.copyOf(building);
+    }
 
     /** What an order is going to use, along with what was asked for. */
     public static Set<String> needed(List<Step> steps, String ordered) {
@@ -115,7 +129,6 @@ public final class Throwing {
     }
 
     private static boolean junk(String item) {
-        return JUNK.contains(item) || item.endsWith("_leaves") || item.endsWith("_sapling")
-                || item.endsWith("_seeds");
+        return "throw".equals(ACTIONS.get(item));
     }
 }

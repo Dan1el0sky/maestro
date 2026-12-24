@@ -1,6 +1,7 @@
 package dev.bot.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.Map;
@@ -85,5 +86,11 @@ class ThrowingTest {
                 Completion.complete("@throwlist add dirt ", items).options());
         assertEquals(List.of("gravel"),
                 Completion.complete("@throwlist remove ", items, List.of("gravel")).options());
+    }
+
+    @Test
+    void theItemFileUsesOnlyTheFourActions() {
+        assertTrue(Throwing.ACTIONS.size() > 1500);
+        assertTrue(Set.of("keep", "stack", "throw", "unobtainable").containsAll(Throwing.ACTIONS.values()));
     }
 }

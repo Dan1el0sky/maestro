@@ -12,6 +12,7 @@ import java.util.Set;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,10 +36,16 @@ final class SearchTest {
             context.waitTicks(100);
             context.runOnClient(client -> {
                 var named = new ArrayList<>(Unobtainable.NAMES);
-                named.addAll(Throwing.JUNK);
+                named.addAll(Throwing.ACTIONS.keySet());
                 for (String name : named) {
                     if (!Items.exists(name)) {
                         throw new AssertionError("there is no item called " + name);
+                    }
+                }
+                // and no item of the game is left out of the file
+                for (var id : BuiltInRegistries.ITEM.keySet()) {
+                    if (id.getNamespace().equals("minecraft") && !Throwing.ACTIONS.containsKey(id.getPath())) {
+                        throw new AssertionError("items.json has no line for " + id.getPath());
                     }
                 }
             });

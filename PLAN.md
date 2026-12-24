@@ -71,7 +71,7 @@
 - [x] Never melt down a carried tool or armour for nuggets
 - [ ] Later: `@goto surface` and `@goto cave`
 - [x] `@throwlist`: smart (default), all, custom, off, plus your own list; `@goto` throws too (passes in the test game; you have 0.1.1 to try)
-- [ ] Item list as a JSON file in the mod, one line per item, so it can be edited without Java (waiting on the item sorting)
+- [x] Item list as a JSON file in the mod, one line per item (`src/main/resources/dev/bot/items.json`)
 - [ ] Something held in the other hand is counted but cannot be used ("Ran out of")
 - [ ] Before `@beat`: dig its head free if gravel or sand falls on it (it would suffocate)
 - [ ] Works on Windows and Linux too (you try the same jar on your Windows computer)

@@ -47,6 +47,7 @@ It only uses crafting tables and furnaces it made itself, not ones it finds in v
 ## Throwing things away
 While an order is running (`@goto` too), it throws away what you do not want as soon as it is picked up.
 It never throws what you already had when you gave the order, and nothing while idle.
+What smart mode does with each item is listed in `src/main/resources/dev/bot/items.json`, one line per item.
 
 - `@throwlist set smart` (the default): spare dirt and stone, leaves, saplings, sticks, seeds, gravel, amethyst, flowers, lily
   pads and other odds and ends go.
