@@ -17,6 +17,10 @@ tested on, and on any other difficulty it will not defend or feed itself.
 
 Baritone is already packed inside, so do not add it separately. It has only been tried on macOS so far.
 
+Ask for something in a wood that is not nearby, such as an acacia door in the snow, and it offers the
+same thing in a wood that is. Type `yes` or `no`. It waits 15 seconds, then searches for what you asked
+for; a `yes` still counts up to a minute after the question.
+
 `@get` works in single-player (or as the host of a LAN world) only, because the recipes are read from
 your own game.
 

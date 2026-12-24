@@ -14,6 +14,7 @@ import dev.bot.client.task.Station;
 import dev.bot.client.task.StationKeeper;
 import dev.bot.client.task.StationTask;
 import dev.bot.client.task.Task;
+import dev.bot.core.Woods;
 import dev.bot.core.CameraFollow;
 import dev.bot.core.GatherSource;
 import dev.bot.core.Gathering;
@@ -44,6 +45,10 @@ public final class Engine {
     private static final int GOING_UP_OR_DOWN = 10;
     /** The view stays on the work this long, so that it does not swing back and forth between blocks. */
     private static final int WORK_PAUSE = 10;
+    /** It holds still this long for a reply to a question, then carries on as if told no. */
+    private static final int WAIT_FOR_REPLY = 20 * 15;
+    /** A reply still counts this long after the question. */
+    private static final int REPLY_COUNTS = 20 * 60;
 
     private final List<GatherSource> gathers = Gathering.defaults();
     private final StationKeeper stations = new StationKeeper();
@@ -64,6 +69,15 @@ public final class Engine {
     private IPath seenPath;
     private IPath seenAfter;
     private int failures;
+    /** Asked about, and not yet answered: what to get instead, and which wood is not to be found. */
+    private String offer;
+    private String missing;
+    private boolean asked;
+    private boolean toldSearching;
+    private int sinceAsked;
+    /** How often it looks around again while walking about for something. */
+    private static final int LOOK_AGAIN = 20 * 5;
+    private int sinceLooked;
 
     /** Told whenever a block is being broken or placed. */
     public void worked() {
@@ -88,6 +102,9 @@ public final class Engine {
         task = null;
         queued.clear();
         failures = 0;
+        offer = null;
+        asked = false;
+        toldSearching = false;
         // check now, so an impossible order is refused straight away
         try {
             plan();
@@ -96,14 +113,102 @@ public final class Engine {
             item = null;
             return;
         }
-        order = "get " + wanted + (amount > 1 ? " " + amount : "");
+        order = name(wanted, amount);
         Chat.say("Started: " + order);
+    }
+
+    private static String name(String wanted, int amount) {
+        return "get " + wanted + (amount > 1 ? " " + amount : "");
+    }
+
+    /** Is there a yes or no question that can still be answered? */
+    public boolean asking() {
+        return offer != null;
+    }
+
+    public void answer(boolean yes) {
+        String other = offer;
+        offer = null;
+        if (!yes) {
+            Chat.say("Searching for " + missing + ".");
+            return;
+        }
+        if (task != null) {
+            task.cancel();
+        }
+        task = null;
+        failures = 0;
+        item = other;
+        order = name(other, count);
+        Chat.say("Started: " + order);
+    }
+
+    /**
+     * While walking about for something, plans again from what can be seen now. Drops the search if
+     * something else would now do, such as another wood that has come into view.
+     */
+    private boolean lookAgain(String searchingFor) {
+        List<Step> steps = plan();
+        boolean ask = checkWood(steps);
+        boolean better = !steps.isEmpty() && steps.get(0) instanceof Step.Gather gather
+                && !gather.source().item().equals(searchingFor)
+                && world.distanceTo(gather.source().blocks()).isPresent();
+        if (!ask && !better) {
+            return false;
+        }
+        task.cancel();
+        task = null;
+        return true;
+    }
+
+    /**
+     * Says so when a tree the plan needs is nowhere near, and offers another wood if that would do.
+     * Returns true if it has just asked, and so should wait.
+     */
+    private boolean checkWood(List<Step> steps) {
+        String unseen = null;
+        for (Step step : steps) {
+            if (!(step instanceof Step.Gather gather) || !Gathering.isTrunk(gather.source().item())
+                    || world.distanceTo(gather.source().blocks()).isPresent()) {
+                continue;
+            }
+            String trunk = gather.source().item();
+            unseen = unseen == null ? trunk : unseen;
+            // only an actual offer uses up the one question an order gets
+            String other = asked ? null : Woods.instead(item, trunk, world, this::canGet).orElse(null);
+            if (other != null) {
+                asked = true;
+                missing = trunk;
+                offer = other;
+                sinceAsked = 0;
+                Chat.say("No " + trunk + " in sight. Get " + other + " instead? Type yes or no.");
+                return true;
+            }
+        }
+        if (unseen != null && !asked && !toldSearching) {
+            toldSearching = true;
+            Chat.say("No " + unseen + " in sight, searching.");
+        }
+        return false;
+    }
+
+    private boolean canGet(String other) {
+        if (!Items.exists(other)) {
+            return false;
+        }
+        try {
+            planner.plan(other, count, Items.inventory(Minecraft.getInstance().player), world);
+            return true;
+        } catch (PlanException e) {
+            return false;
+        }
     }
 
     public void walk(BlockPos target) {
         item = null;
         failures = 0;
         queued.clear();
+        offer = null;
         Actions.arrangeHotbar();
         for (Station station : Station.values()) {
             BlockPos pos = stations.placed(station);
@@ -126,6 +231,7 @@ public final class Engine {
         order = null;
         item = null;
         task = null;
+        offer = null;
         queued.clear();
     }
 
@@ -134,6 +240,7 @@ public final class Engine {
         order = null;
         item = null;
         task = null;
+        offer = null;
         queued.clear();
         stations.forgetAll();
     }
@@ -150,21 +257,44 @@ public final class Engine {
             return;
         }
         try {
-            turnCamera(client.player);
             if (client.player.isDeadOrDying()) {
                 Chat.say("You died. Stopped " + order + ".");
                 stop();
                 stations.forgetAll();
                 return;
             }
+            if (offer != null) {
+                sinceAsked++;
+                if (sinceAsked < WAIT_FOR_REPLY) {
+                    return;
+                }
+                if (sinceAsked == WAIT_FOR_REPLY) {
+                    Chat.say("No reply, searching for " + missing + ". A yes still counts for "
+                            + (REPLY_COUNTS - WAIT_FOR_REPLY) / 20 + " seconds.");
+                }
+                if (sinceAsked >= REPLY_COUNTS) {
+                    offer = null;
+                }
+            }
+            turnCamera(client.player);
             if (task == null && !chooseTask()) {
                 return;
+            }
+            if (task instanceof GatherTask walking && walking.exploring() && ++sinceLooked >= LOOK_AGAIN) {
+                sinceLooked = 0;
+                if (lookAgain(walking.item())) {
+                    return;
+                }
             }
             switch (task.tick()) {
                 case RUNNING -> {
                 }
                 case DONE -> {
                     failures = 0;
+                    // having found the wood after all, there is nothing left to ask
+                    if (offer != null && Items.count(client.player, missing) > 0) {
+                        offer = null;
+                    }
                     task = queued.poll();
                     if (item == null && task == null) {
                         finish();
@@ -298,6 +428,9 @@ public final class Engine {
         Actions.arrangeHotbar();
         List<Step> steps = plan();
         Step next = steps.isEmpty() ? null : steps.get(0);
+        if (checkWood(steps)) {
+            return false;
+        }
         // take back our own table or furnace before leaving it, as @settings grab says
         for (Station station : Station.values()) {
             BlockPos pos = stations.placed(station);
@@ -364,5 +497,6 @@ public final class Engine {
         order = null;
         item = null;
         task = null;
+        offer = null;
     }
 }

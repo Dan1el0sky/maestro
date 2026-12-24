@@ -69,6 +69,7 @@
 - [x] Faster crafting, right tool from the whole inventory, tools sorted in the hotbar
 - [ ] **Next:** killing a cod, then `@get cooked_cod`
 - [x] Never melt down a carried tool or armour for nuggets
+- [ ] Something held in the other hand is counted but cannot be used ("Ran out of")
 - [ ] Before `@beat`: dig its head free if gravel or sand falls on it (it would suffocate)
 - [ ] Works on Windows and Linux too (you try the same jar on your Windows computer)
 - [x] Iron, then `@get diamond_pickaxe`

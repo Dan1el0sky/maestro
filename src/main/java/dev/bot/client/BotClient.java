@@ -1,5 +1,6 @@
 package dev.bot.client;
 
+import java.util.Locale;
 import baritone.api.BaritoneAPI;
 import dev.bot.core.Brand;
 import dev.bot.core.Command;
@@ -23,11 +24,17 @@ public class BotClient implements ClientModInitializer {
     public void onInitializeClient() {
         // returning false keeps the line out of the game chat
         ClientSendMessageEvents.ALLOW_CHAT.register(line -> {
-            if (!line.startsWith(Command.PREFIX)) {
+            String reply = line.trim().toLowerCase(Locale.ROOT);
+            boolean answer = ENGINE.asking() && (reply.equals("yes") || reply.equals("no"));
+            if (!answer && !line.startsWith(Command.PREFIX)) {
                 return true;
             }
             try {
-                Commands.run(Command.parse(line));
+                if (answer) {
+                    ENGINE.answer(reply.equals("yes"));
+                } else {
+                    Commands.run(Command.parse(line));
+                }
             } catch (RuntimeException e) {
                 // never take the game down with us
                 LOG.error("{} broke", line, e);

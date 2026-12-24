@@ -19,13 +19,17 @@ public final class Gathering {
             "diamond_pickaxe", 4,
             "netherite_pickaxe", 5);
 
-    private static final List<String> WOODS = List.of(
+    static final List<String> TRUNKS = List.of(
             "oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log", "dark_oak_log",
             "mangrove_log", "cherry_log", "pale_oak_log", "crimson_stem", "warped_stem");
 
+    public static boolean isTrunk(String item) {
+        return TRUNKS.contains(item);
+    }
+
     public static List<GatherSource> defaults() {
         List<GatherSource> sources = new ArrayList<>();
-        for (String wood : WOODS) {
+        for (String wood : TRUNKS) {
             sources.add(new GatherSource(wood, List.of(wood), 0));
         }
         sources.add(new GatherSource("dirt", List.of("dirt", "grass_block"), 0));

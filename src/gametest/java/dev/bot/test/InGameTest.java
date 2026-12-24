@@ -47,6 +47,11 @@ public class InGameTest implements FabricClientGameTest {
             ToolTest.run(context);
             return;
         }
+        // -Ponly=offer runs just the question about another wood
+        if ("offer".equals(System.getProperty("bot.test"))) {
+            OfferTest.run(context);
+            return;
+        }
         // -Ponly=camera runs just the camera setting
         if ("camera".equals(System.getProperty("bot.test"))) {
             CameraTest.run(context);
@@ -68,6 +73,7 @@ public class InGameTest implements FabricClientGameTest {
             StationRulesTest.run(context);
             SearchTest.run(context);
             ToolTest.run(context);
+            OfferTest.run(context);
         }
         flatWorld(context);
         naturalWorld(context);

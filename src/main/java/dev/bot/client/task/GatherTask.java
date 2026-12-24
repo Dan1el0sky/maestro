@@ -7,6 +7,7 @@ import dev.bot.client.Items;
 import dev.bot.core.GatherSource;
 import dev.bot.core.Gathering;
 import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
@@ -25,6 +26,9 @@ public class GatherTask extends Task {
     private int idle;
     private boolean started;
     private boolean exploring;
+    /** The block Baritone could not get to, and where the bot was then. */
+    private BlockPos gaveUpOn;
+    private BlockPos gaveUpAt;
 
     public GatherTask(GatherSource source, int target) {
         this.source = source;
@@ -68,18 +72,40 @@ public class GatherTask extends Task {
             return Status.RUNNING;
         }
         if (exploring) {
-            if (ticks % 40 == 0 && GameWorld.scan(source.blocks(), Set.of()).distanceTo(source.blocks()).isPresent()) {
-                Actions.stopMoving();
-                exploring = false;
-                mine();
+            if (ticks % 40 == 0) {
+                BlockPos seen = nearest();
+                // not straight back to one it could not reach, unless it has come at it from elsewhere
+                if (seen != null && (!seen.equals(gaveUpOn)
+                        || !Actions.player().blockPosition().closerThan(gaveUpAt, 32))) {
+                    Actions.stopMoving();
+                    exploring = false;
+                    mine();
+                }
             }
         } else if (++idle > 30) {
             // Baritone gave up: walk somewhere new and look again
             var here = Actions.player().blockPosition();
+            gaveUpOn = nearest();
+            gaveUpAt = here;
             exploring = true;
+            // at whatever height it is: by default Baritone pulls towards 64
+            BaritoneAPI.getSettings().exploreMaintainY.value = -1;
             Actions.baritone().getExploreProcess().explore(here.getX(), here.getZ());
         }
         return Status.RUNNING;
+    }
+
+    private BlockPos nearest() {
+        return GameWorld.scan(source.blocks(), Set.of()).nearestOf(source.blocks());
+    }
+
+    /** Is it walking about because none of what it wants can be had from here? */
+    public boolean exploring() {
+        return exploring;
+    }
+
+    public String item() {
+        return source.item();
     }
 
     /** Tells Baritone how many to get, so that it stops there instead of looking for more. */
@@ -96,6 +122,9 @@ public class GatherTask extends Task {
         // Ores and logs keep its usual 64: its search takes the first it finds, not the nearest,
         // so a short list could pass over a closer one.
         BaritoneAPI.getSettings().mineMaxOreLocationsCount.value = EVERYWHERE.contains(source.item()) ? 16 : 64;
+        // With nothing in sight Baritone would dig down to diamond height to look. That suits ores;
+        // for trees, sand and the like this walks about on the surface instead.
+        BaritoneAPI.getSettings().exploreForBlocks.value = source.pickaxeTier() > 0;
         Actions.baritone().getMineProcess().mine(counted + missing, blocks());
     }
 

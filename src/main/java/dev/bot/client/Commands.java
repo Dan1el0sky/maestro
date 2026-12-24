@@ -28,6 +28,13 @@ public final class Commands {
                 engine.stop();
             }
             case "settings" -> settings(command);
+            case "yes", "no" -> {
+                if (engine.asking()) {
+                    engine.answer(command.name().equals("yes"));
+                } else {
+                    Chat.say("Nothing was asked.");
+                }
+            }
             case "get" -> get(command, engine);
             case "goto" -> walk(command, engine);
             default -> Chat.say("Unknown command @" + command.name() + ". Try @help.");
