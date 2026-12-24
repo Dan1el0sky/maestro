@@ -1,0 +1,5 @@
+# Windows would otherwise change the line endings and break these scripts
+* text=auto
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary

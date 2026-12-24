@@ -1,0 +1,6 @@
+.gradle/
+build/
+run/
+*.class
+# working notes, kept on this computer only
+NOTES.md

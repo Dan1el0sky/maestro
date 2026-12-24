@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.bot.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["CommandSuggestionsMixin", "ToolChoiceMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

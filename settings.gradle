@@ -1,0 +1,9 @@
+pluginManagement {
+    repositories {
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+// the project name follows mod_id in gradle.properties
+rootProject.name = providers.gradleProperty('mod_id').get()

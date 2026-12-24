@@ -1,0 +1,96 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+version = project.mod_version
+base { archivesName = project.mod_id }
+group = 'dev.maestro'
+
+repositories {
+    // Baritone is not on a public Maven server, so it is read from libs/
+    flatDir { dirs 'libs' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // Baritone: used to write the mod, and packed inside the finished jar
+    modImplementation "baritone:baritone-api-fabric:${project.baritone_version}"
+    include "baritone:baritone-api-fabric:${project.baritone_version}"
+    // Baritone carries this inside its own jar, which only the packaged game unpacks by itself
+    runtimeOnly files(zipTree("libs/baritone-api-fabric-${project.baritone_version}.jar")
+            .matching { include 'META-INF/jars/nether-pathfinder-*.jar' })
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Automated in-game test: ./gradlew runClientGameTest
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'bot-test'
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+
+test { useJUnitPlatform() }
+
+processResources {
+    def values = [version: project.version, id: project.mod_id, name: project.mod_name]
+    inputs.properties(values)
+    filesMatching(['fabric.mod.json', 'brand.properties']) { expand values }
+}
+
+tasks.withType(JavaCompile).configureEach { options.release = 21 }
+
+jar {
+    from('LICENSE')
+    from('libs/LICENSE-baritone.txt')
+    from('libs/LICENSE-gpl.txt')
+}
+
+// The same in-game test, but run against the finished jar, the way the launcher would load it:
+// ./gradlew runProductionGameTest
+configurations { productionMods }
+
+dependencies {
+    productionMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    if (project.hasProperty('extraMods')) {
+        productionMods fileTree(project.property('extraMods')) {
+            include '*.jar'
+            exclude 'maestro-*.jar', 'fabric-api-*.jar'
+        }
+    }
+}
+
+def gametestJar = tasks.register('gametestJar', Jar) {
+    from sourceSets.gametest.output
+    archiveClassifier = 'gametest-dev'
+    destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+def remapGametestJar = tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
+    inputFile = gametestJar.flatMap { it.archiveFile }
+    classpath.from(sourceSets.gametest.compileClasspath)
+    archiveClassifier = 'gametest'
+    destinationDirectory = layout.buildDirectory.dir('devlibs')
+    addNestedDependencies = false
+}
+
+tasks.register('runProductionGameTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    mods.from(configurations.productionMods, remapGametestJar)
+    jvmArgs.add('-Dfabric.client.gametest')
+    // the test tool's lock-step network check can crash a long run for no fault of the mod
+    jvmArgs.add('-Dfabric.client.gametest.disableNetworkSynchronizer=true')
+    runDir = layout.buildDirectory.dir('run/production')
+    // -Ponly=stations runs one part of the test
+    if (project.hasProperty('only')) {
+        jvmArgs.add("-Dbot.test=${project.property('only')}")
+    }
+}
